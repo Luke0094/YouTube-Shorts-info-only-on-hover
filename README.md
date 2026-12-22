@@ -4,13 +4,17 @@ A userscript for desktop YouTube that keeps the Shorts video clear: the channel,
 
 Version 1.0 · by [Luke0094](https://github.com/Luke0094/)
 
-[![Install the userscript](https://img.shields.io/badge/Install-userscript-2ea44f?style=for-the-badge)](https://github.com/Luke0094/YouTube-Shorts-info-only-on-hover/raw/main/YouTube_Shorts-info_only_on_hover.user.js)
+[![Install with Tampermonkey](https://img.shields.io/badge/Install%20with-Tampermonkey-00485b?style=for-the-badge)](https://www.tampermonkey.net/script_installation.php#url=https://raw.githubusercontent.com/Luke0094/YouTube-Shorts-info-only-on-hover/main/YouTube_Shorts-info_only_on_hover.user.js)
+[![Install with Violentmonkey](https://img.shields.io/badge/Install%20with-Violentmonkey-a34a28?style=for-the-badge)](https://raw.githubusercontent.com/Luke0094/YouTube-Shorts-info-only-on-hover/main/YouTube_Shorts-info_only_on_hover.user.js)
+[![Install with Greasemonkey](https://img.shields.io/badge/Install%20with-Greasemonkey-6b4f1d?style=for-the-badge)](https://raw.githubusercontent.com/Luke0094/YouTube-Shorts-info-only-on-hover/main/YouTube_Shorts-info_only_on_hover.user.js)
 
 ## Install
 
-1. Install a userscript manager such as Tampermonkey or Violentmonkey.
-2. Click the **Install** button above and confirm in the manager's install page.
+1. Install a userscript manager: Tampermonkey, Violentmonkey or Greasemonkey.
+2. Click the **Install** button of your manager above and confirm in its install page.
 3. Open any Short on `www.youtube.com`.
+
+The Violentmonkey and Greasemonkey buttons are a plain link to the script, which also works with other userscript managers. If another program answers that link instead of your manager (AdGuard's desktop app does), turn off its userscript detection, or use the Tampermonkey button. Install the script in one manager only, or it runs twice.
 
 To install by hand instead, create a new script in the manager and paste in the contents of `YouTube_Shorts-info_only_on_hover.user.js`.
 
@@ -28,7 +32,7 @@ To install by hand instead, create a new script in the manager and paste in the 
 - **Readable text.** A soft blur behind the letters, with a choice of text color, blur color and title font.
 - **One look everywhere.** The info looks the same with a side panel open or closed and in a narrow window: the blur replaces the dark gradient and the shadows YouTube adds there, so the video is also clear while the info is hidden.
 - **Dubbed badge opens the audio tracks.** On a dubbed Short the "Dubbed" badge reads like the rest of the text, and a click on it opens the list of audio tracks directly; a second click closes it.
-- **Pause key.** Tap Space to pause or resume. A Short paused this way stays paused. The key can be changed.
+- **Pause key.** Tap Space to pause or resume; a ❚❚ or ▶ badge on the video confirms it for a moment. A Short paused this way stays paused. The key can be changed.
 - **2× speed while holding.** Hold the same key and the Short plays at double speed, with a "2× ▶▶" badge on the video; release it to return to normal speed. Held on a paused Short, it plays at 2× and pauses again on release.
 - **Second click closes.** Clicking the comments button, the title or the shop sticker again closes the panel it opened.
 - **Resize fix.** Resizing the window no longer makes YouTube jump to another Short.
