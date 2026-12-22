@@ -4,11 +4,17 @@ A userscript for desktop YouTube that keeps the Shorts video clear: the channel,
 
 Version 1.0 · by [Luke0094](https://github.com/Luke0094/)
 
+[![Install the userscript](https://img.shields.io/badge/Install-userscript-2ea44f?style=for-the-badge)](https://github.com/Luke0094/YouTube-Shorts-info-only-on-hover/raw/main/YouTube_Shorts-info_only_on_hover.user.js)
+
 ## Install
 
 1. Install a userscript manager such as Tampermonkey or Violentmonkey.
-2. Create a new script and paste in the contents of `YouTube_Shorts-info_only_on_hover.js`.
+2. Click the **Install** button above and confirm in the manager's install page.
 3. Open any Short on `www.youtube.com`.
+
+To install by hand instead, create a new script in the manager and paste in the contents of `YouTube_Shorts-info_only_on_hover.user.js`.
+
+**Updates.** The userscript manager checks this repository on its own schedule and installs a newer version when there is one. To check right away, use the manager's "Check for userscript updates" command.
 
 ## What it does
 
@@ -20,6 +26,8 @@ Version 1.0 · by [Luke0094](https://github.com/Luke0094/)
   Modes: fade out after loading, hidden until hover, always visible, always hidden.
 - **Keeps the info on the video** when the comments are open, instead of beside it.
 - **Readable text.** A soft blur behind the letters, with a choice of text color, blur color and title font.
+- **One look everywhere.** The info looks the same with a side panel open or closed and in a narrow window: the blur replaces the dark gradient and the shadows YouTube adds there, so the video is also clear while the info is hidden.
+- **Dubbed badge opens the audio tracks.** On a dubbed Short the "Dubbed" badge reads like the rest of the text, and a click on it opens the list of audio tracks directly; a second click closes it.
 - **Pause key.** Tap Space to pause or resume. A Short paused this way stays paused. The key can be changed.
 - **2× speed while holding.** Hold the same key and the Short plays at double speed, with a "2× ▶▶" badge on the video; release it to return to normal speed. Held on a paused Short, it plays at 2× and pauses again on release.
 - **Second click closes.** Clicking the comments button, the title or the shop sticker again closes the panel it opened.
@@ -53,3 +61,4 @@ Settings are saved in the browser, per browser profile, and are shared by all Yo
 - The script depends on YouTube's current page structure and may need an update when YouTube changes it.
 - After pausing with the key, resume with the key or a click; the keyboard's media keys will not resume that Short.
 - "Second click closes" works once the script has seen that button or text open its panel.
+- The "Dubbed" badge takes YouTube's own way to the audio tracks, through the ⋮ menu of the player. If it cannot find the audio track entry there, it leaves that menu open instead.
