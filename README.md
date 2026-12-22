@@ -7,7 +7,7 @@ Version 1.0 · by [Luke0094](https://github.com/Luke0094/)
 ## Install
 
 1. Install a userscript manager such as Tampermonkey or Violentmonkey.
-2. Create a new script and paste in the contents of `YouTube Shorts - info only on hover.js`.
+2. Create a new script and paste in the contents of `YouTube_Shorts-info_only_on_hover.js`.
 3. Open any Short on `www.youtube.com`.
 
 ## What it does
@@ -20,7 +20,8 @@ Version 1.0 · by [Luke0094](https://github.com/Luke0094/)
   Modes: fade out after loading, hidden until hover, always visible, always hidden.
 - **Keeps the info on the video** when the comments are open, instead of beside it.
 - **Readable text.** A soft blur behind the letters, with a choice of text color, blur color and title font.
-- **Pause key.** Tap Space to pause or resume; hold it to play at 2×. A Short paused this way stays paused. The key can be changed.
+- **Pause key.** Tap Space to pause or resume. A Short paused this way stays paused. The key can be changed.
+- **2× speed while holding.** Hold the same key and the Short plays at double speed, with a "2× ▶▶" badge on the video; release it to return to normal speed. Held on a paused Short, it plays at 2× and pauses again on release.
 - **Second click closes.** Clicking the comments button, the title or the shop sticker again closes the panel it opened.
 - **Resize fix.** Resizing the window no longer makes YouTube jump to another Short.
 - **Follows YouTube's theme**, light or dark.
@@ -42,9 +43,9 @@ Open the settings panel in any of these ways:
 | Title font | regular |
 | Text color | YouTube's own |
 | Blur behind text | on, black |
-| Pause / resume key | Space |
+| Pause / resume key (hold it for 2× speed) | Space |
 
-Settings are saved in the browser, so they are per browser profile.
+Settings are saved in the browser, per browser profile, and are shared by all YouTube tabs: a change made in one tab applies in the others at once.
 
 ## Notes
 
