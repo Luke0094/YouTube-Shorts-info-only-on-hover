@@ -2,7 +2,7 @@
 
 A userscript for desktop YouTube that keeps the Shorts video clear: the channel, title, chips and sponsor labels fade out after a moment and come back when you move the mouse over the video.
 
-Version 1.0 · by [Luke0094](https://github.com/Luke0094/)
+Version 1.1 · by [Luke0094](https://github.com/Luke0094/)
 
 [![Install with Tampermonkey](https://img.shields.io/badge/Install%20with-Tampermonkey-00485b?style=for-the-badge)](https://www.tampermonkey.net/script_installation.php#url=https://raw.githubusercontent.com/Luke0094/YouTube-Shorts-info-only-on-hover/main/YouTube_Shorts-info_only_on_hover.user.js)
 [![Install with Violentmonkey](https://img.shields.io/badge/Install%20with-Violentmonkey-a34a28?style=for-the-badge)](https://raw.githubusercontent.com/Luke0094/YouTube-Shorts-info-only-on-hover/main/YouTube_Shorts-info_only_on_hover.user.js)
@@ -28,11 +28,12 @@ To install by hand instead, create a new script in the manager and paste in the 
   - Sponsor and commission labels
 
   Modes: fade out after loading, hidden until hover, always visible, always hidden.
+- **Fades out with the mouse cursor, if you want.** While the mouse is on the video the info stays. With the switch beside a group turned on, that group also fades out when YouTube hides the mouse cursor (a few seconds after the mouse stops on the video) and comes back when the mouse moves.
 - **Keeps the info on the video** when the comments are open, instead of beside it.
 - **Readable text.** A soft blur behind the letters, with a choice of text color, blur color and title font.
 - **One look everywhere.** The info looks the same with a side panel open or closed and in a narrow window: the blur replaces the dark gradient and the shadows YouTube adds there, so the video is also clear while the info is hidden.
 - **Dubbed badge opens the audio tracks.** On a dubbed Short the "Dubbed" badge reads like the rest of the text, and a click on it opens the list of audio tracks directly; a second click closes it.
-- **Pause key.** Tap Space to pause or resume; a ❚❚ or ▶ badge on the video confirms it for a moment. A Short paused this way stays paused. The key can be changed.
+- **Pause key.** Tap Space to pause or resume; a ❚❚ or ▶ badge on the video confirms it for a moment. Pressed while the next Short is still arriving, it pauses that Short as soon as it has started. The key can be changed.
 - **2× speed while holding.** Hold the same key and the Short plays at double speed, with a "2× ▶▶" badge on the video; release it to return to normal speed. Held on a paused Short, it plays at 2× and pauses again on release.
 - **Second click closes.** Clicking the comments button, the title or the shop sticker again closes the panel it opened.
 - **Resize fix.** Resizing the window no longer makes YouTube jump to another Short.
@@ -50,6 +51,7 @@ Open the settings panel in any of these ways:
 | --- | --- |
 | Enabled | on |
 | Mode of each group | fade out after loading |
+| Also fade out when the mouse cursor hides (switch beside each group) | off |
 | Fade out after | 2 seconds |
 | Show hint ("Info hidden · hover to show") | on, for 2 seconds |
 | Title font | regular |
@@ -63,6 +65,6 @@ Settings are saved in the browser, per browser profile, and are shared by all Yo
 
 - Desktop `www.youtube.com` only.
 - The script depends on YouTube's current page structure and may need an update when YouTube changes it.
-- After pausing with the key, resume with the key or a click; the keyboard's media keys will not resume that Short.
+- The pause key works through YouTube's own play/pause button of the Short. The key press stays visible to YouTube and to other extensions; only the browser's own reaction to it (scrolling, pressing a focused button) is stopped.
 - "Second click closes" works once the script has seen that button or text open its panel.
 - The "Dubbed" badge takes YouTube's own way to the audio tracks, through the ⋮ menu of the player. If it cannot find the audio track entry there, it leaves that menu open instead.

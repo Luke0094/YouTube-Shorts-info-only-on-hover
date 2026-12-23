@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Shorts: info only on hover
 // @namespace    local.shorts.hover
-// @version      1.0
+// @version      1.1
 // @description  Fades out Shorts info on load or hides it until hover, per group, with a settings panel
 // @author       Luke0094
 // @homepageURL  https://github.com/Luke0094/
@@ -41,9 +41,11 @@
   };
 
   const FONTS = { regular: 'Regular', large: 'Large bold', youtube: 'YouTube default' };
+  const CURSOR_TIP = 'Also fade out when the mouse cursor hides';
 
   const DEFAULTS = {
     enabled: true, info: 'load', related: 'load', paid: 'load',
+    infoCursor: false, relatedCursor: false, paidCursor: false, // fade out with the mouse cursor too
     delay: 2, hint: true, hintTime: 2, font: 'regular', playKey: 'Space',
     textColor: '', blur: true, blurColor: '#000000' // textColor '' = YouTube's own
   };
@@ -133,7 +135,7 @@
     #sh-panel {
       position: fixed; z-index: 2300; top: 50%; left: 50%;
       transform: translate(-50%, -50%); box-sizing: border-box;
-      width: 400px; max-width: 92vw; max-height: 90vh; overflow-y: auto; padding: 8px 0 12px;
+      width: 470px; max-width: 92vw; max-height: 90vh; overflow-y: auto; padding: 8px 0 12px;
       border-radius: 12px; box-shadow: 0 4px 32px rgba(0,0,0,.4);
       background: var(--sh-bg); color: var(--sh-text);
       font: 14px/20px Roboto, Arial, sans-serif;
@@ -145,7 +147,7 @@
     }
     #sh-panel label {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      min-height: 40px; padding: 0 20px; cursor: pointer;
+      box-sizing: border-box; min-height: 40px; padding: 4px 20px; cursor: pointer;
     }
     #sh-panel label:hover { background: var(--sh-line); }
     #sh-panel :is(select, input[type=number], button) {
@@ -158,7 +160,8 @@
     #sh-panel input[type=color] {
       width: 40px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer;
     }
-    #sh-panel button:disabled { opacity: .4; cursor: default; }
+    #sh-panel :is(button, input[type=checkbox]):disabled { opacity: .4; cursor: default; }
+    #sh-panel .sh-note { margin: 0; padding: 0 20px 4px; text-align: right; font-size: 12px; opacity: .7; }
     #sh-panel .sh-pair { display: flex; align-items: center; gap: 8px; }
     #sh-panel input[type=checkbox] {
       appearance: none; position: relative; flex: none; width: 36px; height: 20px; margin: 0;
@@ -236,17 +239,45 @@
     return null;
   }
 
+  // What the Short is shown in: its player. A video of another shape, such as a
+  // square one, does not always fill it: beside the comments it plays between two
+  // black bars, and YouTube draws the info on the lower bar, below the picture.
+  const frameOf = video => (video.closest('.html5-video-player') || video).getBoundingClientRect();
+
   let hovering = false;
+  const mouse = { x: -1, y: -1, at: 0 }; // where the mouse last moved to, and when
 
   document.addEventListener('mousemove', e => {
     if (!onShorts()) return;
+    // not the moves the browser makes up when the page changes under a resting mouse
+    if (e.clientX !== mouse.x || e.clientY !== mouse.y) {
+      Object.assign(mouse, { x: e.clientX, y: e.clientY, at: Date.now() });
+      cursorGone = false;
+    }
     const v = activeVideo();
     const s = hoverable();
     const overInfo = !!(s && e.target.closest?.(s));
-    hovering = overInfo || (!!v && inside(e.clientX, e.clientY, v.getBoundingClientRect()));
+    hovering = overInfo || (!!v && inside(e.clientX, e.clientY, frameOf(v)));
   }, { capture: true, passive: true });
 
   document.documentElement.addEventListener('mouseleave', () => { hovering = false; });
+
+  // YouTube hides the mouse cursor once it has rested on the video for a few
+  // seconds, and shows it again on the next move. For the groups set so, a mouse
+  // whose cursor is gone no longer holds the info. What counts is the cursor
+  // itself, where the mouse is, not a time of the script's own: it stays on the
+  // info and beside the video, and so does the info.
+  let cursorGone = false;
+  let cursorAt = 0; // when it was last looked at
+  function cursorHidden(now) {
+    if (now - mouse.at < 500) return false; // it has just moved
+    if (now - cursorAt > 100) {
+      cursorAt = now;
+      const under = document.elementFromPoint(mouse.x, mouse.y);
+      cursorGone = !!under && getComputedStyle(under).cursor === 'none';
+    }
+    return cursorGone;
+  }
 
   // ---------- fading ----------
   // The pieces to fade, as [element, group]. A hidden parent would also hide its
@@ -292,7 +323,14 @@
   // ---------- keep the info on the video when comments are open ----------
   const shifted = new WeakMap(); // element -> [x, y] currently applied
 
-  function realign(blocks, video) {
+  // frame: the player's box; reel: the element of the playing Short
+  function realign(blocks, frame, reel) {
+    const move = (node, to) => { // to: [x, y], or null for the place YouTube gave it
+      node.style.translate = to ? `${to[0]}px ${to[1]}px` : '';
+      node.style.maxWidth = to ? `${frame.width - 32}px` : '';
+      node.toggleAttribute('dark', !!to); // dark colours on the video, see the styles
+      if (to) shifted.set(node, to); else shifted.delete(node);
+    };
     const items = [];
     for (const node of blocks) {
       // move outer blocks only
@@ -301,23 +339,19 @@
       const [x, y] = shifted.get(node) || [0, 0];
       // position without our correction
       const n = { node, left: r.left - x, right: r.right - x, top: r.top - y, bottom: r.bottom - y };
-      if (r.width && r.height && n.bottom > video.top && n.top < video.bottom) items.push(n);
+      if (r.width && r.height && n.bottom > frame.top && n.top < frame.bottom) items.push(n);
+      // a block of this Short that is no longer next to its player keeps no old correction
+      else if (shifted.has(node) && reel?.contains(node)) move(node, null);
     }
     if (!items.length) return;
     const left = Math.min(...items.map(n => n.left));
     const right = Math.max(...items.map(n => n.right));
     const bottom = Math.max(...items.map(n => n.bottom));
     const centre = (left + right) / 2;
-    const misplaced = centre < video.left || centre > video.right;
+    const misplaced = centre < frame.left || centre > frame.right;
     // 16px from the edges, as where YouTube itself draws the info on the video
-    const dx = misplaced ? Math.round(video.left + 16 - left) : 0;
-    const dy = misplaced ? Math.round(video.bottom - 16 - bottom) : 0;
-    for (const { node } of items) {
-      node.style.translate = misplaced ? `${dx}px ${dy}px` : '';
-      node.style.maxWidth = misplaced ? `${video.width - 32}px` : '';
-      node.toggleAttribute('dark', misplaced); // dark colours on the video, see the styles
-      if (misplaced) shifted.set(node, [dx, dy]); else shifted.delete(node);
-    }
+    const to = misplaced ? [Math.round(frame.left + 16 - left), Math.round(frame.bottom - 16 - bottom)] : null;
+    for (const { node } of items) move(node, to);
   }
 
   // ---------- timers: first the groups fade out, then the hint ----------
@@ -332,7 +366,7 @@
   const cutHint = () => { hint.style.transition = 'none'; hint.classList.remove('show'); }; // no fade
 
   function update() {
-    if (!onShorts()) { cutHint(); return; }
+    if (!onShorts()) { cutHint(); wish = null; return; }
     const now = Date.now();
     let cut = false; // the hint goes at once in this frame
     if (location.pathname !== currentPath) { // new Short
@@ -342,9 +376,10 @@
       hovering = false;
       cut = true;
       lastClick = null; // see "a second click"
+      if (wish && wish.moved++) wish = null; // see the pause key
     }
     const video = activeVideo();
-    const box = video && video.getBoundingClientRect();
+    const box = video && frameOf(video);
     const ready = !!video && video.readyState >= 2;
     const delay = settings.delay * 1000;
     const feedBox = document.querySelector('#shorts-container');
@@ -352,18 +387,23 @@
     // The address changes only after the feed has scrolled to the next Short. The
     // hint goes when the scrolling starts, or it would travel along with the video.
     const top = feedBox ? feedBox.scrollTop : 0;
+    if (top !== feedTop) feedMovedAt = now; // see the pause key
     if (top !== feedTop && !resizing) { cut = true; lastClick = null; if (hintAt > 0) hintAt = -1; }
     feedTop = top;
     learnOpener();
+    grantWish(video);
 
     const blocks = document.querySelectorAll(`ytd-shorts :is(${ALL})`);
     let fading = false;     // a part is shown and waiting for its fade out
     let hoverHides = false; // a part is hidden and hovering would bring it back
+    // the mouse is on the video, but its cursor is hidden
+    const unseen = hovering && GROUP_KEYS.some(k => settings[`${k}Cursor`]) && cursorHidden(now);
     for (const [node, group] of parts(blocks)) {
       const mode = settings.enabled ? settings[group] : 'show';
-      let hide = mode === 'hide' || (mode === 'hover' && !hovering);
+      const held = hovering && !(unseen && settings[`${group}Cursor`]); // the mouse holds this part
+      let hide = mode === 'hide' || (mode === 'hover' && !held);
       if (mode === 'load') {
-        // Each part counts from the moment it is really there, next to a loaded video.
+        // Each part counts from the moment it is really there, next to a loaded player.
         // YouTube shows the previous Short's block until the new one arrives: that
         // one keeps its old time and stays faded, the new one starts counting.
         const r = node.getBoundingClientRect();
@@ -373,7 +413,7 @@
         const since = shownAt.get(node);
         const done = since !== undefined && now - since >= delay;
         // the mouse on the video keeps the part: it fades out once the mouse has left
-        hide = done && !hovering;
+        hide = done && !held;
         if (visible && !done) fading = true;
         if (hide && since >= changedAt) hoverHides = true; // not the previous Short's block
       } else if (hide && mode === 'hover') {
@@ -390,7 +430,7 @@
       hintAt > 0 && now >= hintAt && now < hintAt + settings.hintTime * 1000);
 
     if (box) {
-      realign(blocks, box);
+      realign(blocks, box, video.closest('ytd-reel-video-renderer'));
       hint.style.left = `${box.left + 12}px`;
       hint.style.top = `${box.bottom - 56}px`;
       keyBadge.style.left = `${box.left + box.width / 2}px`;
@@ -419,29 +459,96 @@
   }, true);
 
   // ---------- pause / resume key, double speed while it is held ----------
-  const HOLD_MS = 400; // pressed for longer, the key counts as held
+  const HOLD_MS = 400;  // pressed for longer, the key counts as held
+  const WISH_MS = 2500; // how long a pause asked for too early waits for its Short to start
   let rebinding = null;
-  let held = null;   // { video, path } paused with the key
-  let press = null;  // the key is down: { video, timer, boosted, rate, paused }
-  let lastInput = 0; // last real key, click or wheel other than the pause key
+  let press = null;     // the key is down: { video, paused, timer, boosted, rate }
+  let wish = null;      // a pause is waiting for the Short to start: { until, moved }
+  let feedMovedAt = 0;  // when the feed last scrolled
+  let pressing = false; // the script is pressing YouTube's play button itself
   const typing = t => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
   const block = e => { e.preventDefault(); e.stopImmediatePropagation(); };
 
-  for (const type of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'wheel']) {
-    window.addEventListener(type, e => {
-      if (e.isTrusted && e.code !== settings.playKey) lastInput = Date.now();
-    }, { capture: true, passive: true });
+  // Pause and resume are YouTube's to do, and seen to be asked for. A video paused
+  // behind the page's back, after a key that nothing else got to see, is a pause
+  // that nobody asked for to YouTube and to other extensions: some start the video
+  // again a moment later. So the key press is left visible (see below), and the
+  // script presses YouTube's own play button of the Short, as a click would.
+
+  // YouTube's play / pause button of a Short: there also while its controls are hidden
+  const playButton = video => video.closest('ytd-reel-video-renderer')
+    ?.querySelector('ytd-shorts-player-controls #play-pause-button-shape button') || null;
+
+  function pressButton(button) {
+    const r = button.getBoundingClientRect();
+    const at = { bubbles: true, cancelable: true, composed: true, button: 0,
+      clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    pressing = true;
+    try {
+      button.dispatchEvent(new PointerEvent('pointerdown', { ...at, pointerType: 'mouse', buttons: 1 }));
+      button.dispatchEvent(new MouseEvent('mousedown', { ...at, buttons: 1 }));
+      button.dispatchEvent(new PointerEvent('pointerup', { ...at, pointerType: 'mouse' }));
+      button.dispatchEvent(new MouseEvent('mouseup', at));
+      button.click();
+    } finally {
+      pressing = false;
+    }
   }
 
-  // a Short paused with the key stays paused until the user resumes it or moves on
-  document.addEventListener('play', e => {
-    if (!held || e.target !== held.video) return;
-    if (location.pathname !== held.path || Date.now() - lastInput < 500) held = null;
-    else e.target.pause();
-  }, true);
+  // Without that button, or if it did not do it: YouTube's player is told, where the
+  // script can reach it (not from the isolated world that some script managers run
+  // it in), and only then the video itself.
+  function direct(video, paused) {
+    const node = video.closest('.html5-video-player');
+    const player = [node, node?.wrappedJSObject].find(p => // wrappedJSObject: the page's side, in Firefox
+      p && typeof p.pauseVideo === 'function' && typeof p.playVideo === 'function');
+    if (player) { if (paused) player.pauseVideo(); else player.playVideo(); }
+    else if (paused) video.pause();
+    else video.play().catch(() => {});
+  }
 
+  let checkTimer = 0;
+  function setPaused(video, paused) {
+    clearTimeout(checkTimer);
+    if (video.paused === paused) return;
+    const button = playButton(video);
+    if (button) pressButton(button); else direct(video, paused);
+    checkTimer = setTimeout(() => { if (video.paused !== paused) direct(video, paused); }, 150);
+  }
+
+  // On the way to the next Short the player still holds the previous one, and
+  // YouTube keeps it hidden until the new Short has started. A pause in between
+  // would stop the wrong Short, or leave the new one half started: no picture, no
+  // info. So it waits for the Short it was meant for.
+  const feedMoving = () => Date.now() - feedMovedAt < 300;
+  function arriving(video) {
+    const p = video.closest('.html5-video-player');
+    return feedMoving() ||
+      (!!p && (p.classList.contains('unstarted-mode') || getComputedStyle(p).visibility === 'hidden'));
+  }
+
+  // Every frame: the pause that is waiting. It is for the Short the user was on the
+  // way to, so it is dropped once the user has moved on (a second new Short since
+  // the tap). It does not wait for ever: if YouTube never shows the Short as
+  // started, a video that plays is paused all the same.
+  function grantWish(video) {
+    if (!wish) return;
+    const late = Date.now() > wish.until;
+    if (!video || video.paused || feedMoving()) { if (late) wish = null; return; }
+    if (arriving(video) && !late) return;
+    wish = null;
+    setPaused(video, true);
+    showKey('❚❚', 700);
+  }
+
+  // The key is the user's own way to ask for a pause, so the press is not hidden:
+  // only what the browser would do with it (scroll, press a focused button) is
+  // stopped. YouTube and extensions see it. If YouTube acts on it itself, the
+  // script finds the video already as wanted and leaves it. The repeats of a held
+  // key, and its release after a hold, are of no use to anyone and are hidden.
   window.addEventListener('keydown', e => {
+    if (!e.isTrusted) return;
     if (rebinding) {
       block(e);
       if (e.code !== 'Escape') { settings.playKey = e.code; save(); }
@@ -454,18 +561,16 @@
         typing(target) || target.closest?.('#sh-panel')) return;
     const v = activeVideo();
     if (!v) return;
-    block(e);
-    if (e.repeat || press) return;
-    press = { video: v, timer: setTimeout(() => {
-      Object.assign(press, { boosted: true, rate: v.playbackRate, paused: v.paused });
+    if (e.repeat || press) { block(e); return; }
+    e.preventDefault();
+    press = { video: v, paused: v.paused, timer: setTimeout(() => {
+      Object.assign(press, { boosted: true, rate: v.playbackRate });
+      wish = null;
       v.playbackRate = 2;
-      if (v.paused) resume(v);
+      setPaused(v, false);
       showKey('2× ▶▶');
     }, HOLD_MS) };
   }, true);
-
-  const pause = v => { held = { video: v, path: location.pathname }; v.pause(); };
-  const resume = v => { held = null; v.play().catch(() => {}); };
 
   // The badge on the video. It stays while the key is held; after a tap it shows
   // for a moment (ms) what the tap did. No text hides it.
@@ -477,25 +582,32 @@
     keyTimer = ms && setTimeout(() => keyBadge.classList.remove('show'), ms);
   }
 
-  // a tap pauses or resumes, a hold ends the way it started
+  // A tap pauses or resumes, a hold ends the way it started: paused is how the
+  // video was when the key went down.
   function release(tap) {
     if (!press) return;
-    const { video, timer, boosted, rate, paused } = press;
+    const { video, paused, timer, boosted, rate } = press;
     press = null;
     clearTimeout(timer);
     showKey('');
     if (boosted) {
       video.playbackRate = rate;
-      if (paused) pause(video);
+      setPaused(video, paused);
     } else if (tap) {
-      if (video.paused) { resume(video); showKey('▶', 700); } else { pause(video); showKey('❚❚', 700); }
+      const pause = !paused && !wish; // a second tap takes a waiting pause back
+      wish = null;
+      showKey(pause ? '❚❚' : '▶', 700);
+      // once YouTube has had the key too
+      setTimeout(() => {
+        if (pause && !video.paused && arriving(video)) wish = { until: Date.now() + WISH_MS, moved: 0 };
+        else setPaused(video, pause);
+      }, 0);
     }
   }
 
-  // the release; blocking it also keeps YouTube or a focused button from reacting
   window.addEventListener('keyup', e => {
-    if (e.code !== settings.playKey) return;
-    if (press || (onShorts() && !typing(e.composedPath()[0]))) block(e);
+    if (!e.isTrusted || e.code !== settings.playKey || !press) return;
+    if (press.boosted) block(e); else e.preventDefault();
     release(true);
   }, true);
   window.addEventListener('blur', () => release(false));
@@ -515,6 +627,7 @@
   let lastClick = null;      // { opener, at }: the latest click that may open a panel
   let shownPanel = '';       // id of the panel that was open at the last frame
   let shownSince = 0;        // when it appeared
+  let closeTried = 0;        // shownSince of the panel the script has tried to close
 
   // every frame: only the latest click, and only a moment ago, counts as the opener
   function learnOpener() {
@@ -537,15 +650,22 @@
 
   document.addEventListener('click', e => {
     const panel = openPanel();
-    const opener = e.isTrusted && onShorts() && e.target.closest && !panel?.contains(e.target) &&
-      openerOf(e.target);
+    const opener = e.isTrusted && !pressing && onShorts() && e.target.closest &&
+      !panel?.contains(e.target) && openerOf(e.target);
     if (!opener) return;
     const id = panel?.getAttribute('target-id') || '';
     const close = panel?.querySelector(CLOSE);
-    if (close && openers.has(id + opener)) {
+    const known = close && openers.has(id + opener);
+    // A panel that is still there after the script's try to close it: this click is
+    // YouTube's and the next one tries again, so that a button can never stay dead.
+    if (known && closeTried !== shownSince) {
       block(e);
-      if (Date.now() - shownSince > 500) close.click(); // not the second half of a double click
+      if (Date.now() - shownSince > 500) { // not the second half of a double click
+        closeTried = shownSince;
+        close.click();
+      }
     } else {
+      if (known) closeTried = 0;
       lastClick = { opener, at: Date.now() };
     }
   }, true);
@@ -631,6 +751,18 @@
       list.addEventListener('change', () => { settings[key] = list.value; save(); });
       return el('label', {}, text, list);
     };
+    // a group: its mode and, beside it, the switch for the mouse cursor
+    const group = (key, text) => {
+      const row = choice(key, text, MODES);
+      const list = row.lastChild;
+      const box = el('input', { type: 'checkbox', checked: settings[`${key}Cursor`], title: CURSOR_TIP });
+      const sync = () => { box.disabled = settings[key] !== 'load' && settings[key] !== 'hover'; };
+      box.addEventListener('change', () => { settings[`${key}Cursor`] = box.checked; save(); });
+      list.addEventListener('change', sync);
+      sync();
+      row.append(el('span', { className: 'sh-pair' }, list, box));
+      return row;
+    };
     const seconds = (key, text) => {
       const input = el('input', { type: 'number', min: 0, max: 30, step: 0.5, value: settings[key] });
       input.addEventListener('change', () => {
@@ -669,7 +801,8 @@
       el('h2', { textContent: 'Shorts hover settings' }),
       check('enabled', 'Enabled'),
       el('h3', { textContent: 'Groups' }),
-      ...Object.entries(GROUPS).map(([k, g]) => choice(k, g[0], MODES)),
+      el('p', { className: 'sh-note', textContent: `Switch: ${CURSOR_TIP.toLowerCase()}` }),
+      ...Object.entries(GROUPS).map(([k, g]) => group(k, g[0])),
       seconds('delay', 'Fade out after (seconds)'),
       el('h3', { textContent: 'Hint' }),
       check('hint', 'Show hint'),
